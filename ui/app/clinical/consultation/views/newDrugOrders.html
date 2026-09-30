@@ -80,7 +80,7 @@
                     <span ng-show="allMedicinesInPrescriptionAvailableForIPD && newTreatment.careSetting==='OUTPATIENT'"> | {{ ::'OPD_BUTTON' | translate}}</span>
                 </div>
             </div>
-            <cdss-alert-row alerts="newTreatment.alerts"></cdss-alert-row>
+            <cdss-alert-row alerts="newTreatment.alerts" drug-order="newTreatment"></cdss-alert-row>
         </li>
     </ul>
 </section>
