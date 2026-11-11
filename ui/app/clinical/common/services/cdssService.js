@@ -11,7 +11,35 @@
 
 angular.module('bahmni.clinical')
     .service('cdssService', ['drugService', '$rootScope', function (drugService, $rootScope) {
+        var SKIP_DOSAGE_CHECK_EXTENSION_URL = 'https://bahmni.org/fhir/StructureDefinition/skip-dosage-check';
+
+        var isVdpTreatment = function (medication) {
+            return !medication.uniformDosingType && angular.isArray(medication.stages);
+        };
+
+        var normalizeVdpMedicationForCdss = function (medication) {
+            var stages = medication.stages || [];
+            var stage = stages.filter(function (s) { return !s.isLoadingDose; })[0] || stages[0] || {};
+            var dose = parseFloat(stage.dose);
+            return angular.extend({}, medication, {
+                drugNameDisplay: medication.drugNameDisplay || medication.drugName,
+                durationInDays: medication.durationInDays || medication.totalDays || 1,
+                effectiveStartDate: medication.effectiveStartDate || medication.startDate,
+                doseUnits: medication.doseUnits || stage.unit || medication.units,
+                instructions: angular.isDefined(medication.instructions) ? medication.instructions : stage.instructions,
+                asNeeded: angular.isDefined(medication.asNeeded) ? medication.asNeeded : false,
+                skipDosageCheck: true,
+                uniformDosingType: {
+                    dose: isNaN(dose) ? stage.dose : dose,
+                    frequency: stage.frequency || 'Once a day'
+                }
+            });
+        };
+
         var createMedicationRequest = function (medication, patientUuid, conceptSource) {
+            if (isVdpTreatment(medication)) {
+                medication = normalizeVdpMedicationForCdss(medication);
+            }
             return extractCodeInfo(medication, conceptSource).then(function (coding) {
                 var medicationRequest = {
                     resourceType: 'MedicationRequest',
@@ -68,6 +96,12 @@ angular.module('bahmni.clinical')
                     ]
 
                 };
+                if (medication.skipDosageCheck) {
+                    medicationRequest.extension = [{
+                        url: SKIP_DOSAGE_CHECK_EXTENSION_URL,
+                        valueBoolean: true
+                    }];
+                }
                 return {
                     resource: medicationRequest
                 };
@@ -229,7 +263,8 @@ angular.module('bahmni.clinical')
 
                 var orderSetTreatments = consultationData.newlyAddedTabTreatments ? consultationData.newlyAddedTabTreatments.allMedicationTabConfig.orderSetTreatments : [];
                 var drafts = consultationData.newlyAddedTabTreatments ? consultationData.newlyAddedTabTreatments.allMedicationTabConfig.treatments : [];
-                consultationData.draftDrug = drafts.concat(orderSetTreatments);
+                var vdpTreatments = consultationData.variableDoseTreatments || [];
+                consultationData.draftDrug = drafts.concat(orderSetTreatments).concat(vdpTreatments);
                 var params = createParams(consultationData);
                 createFhirBundle(params.patient, params.conditions, params.medications, params.diagnosis)
                 .then(function (bundle) {
