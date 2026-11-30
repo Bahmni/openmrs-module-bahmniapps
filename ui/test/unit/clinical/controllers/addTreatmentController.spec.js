@@ -359,7 +359,7 @@ describe("AddTreatmentController", function () {
             drugService.cdssAudit.and.returnValue(specUtil.respondWith(true));
             drugService.getDrugConceptSourceMapping.and.returnValue(specUtil.respondWithPromise($q, {entry: []}));
 
-            cdssService = jasmine.createSpyObj('cdssService', ['createFhirBundle', 'sendDiagnosisDrugBundle', 'createParams', 'addNewAlerts', 'sortInteractionsByStatus', 'getAlerts']);
+            cdssService = jasmine.createSpyObj('cdssService', ['createFhirBundle', 'sendDiagnosisDrugBundle', 'createParams', 'addNewAlerts', 'removeAlertsForDrug', 'restoreAlerts', 'sortInteractionsByStatus', 'getAlerts']);
             cdssService.getAlerts.and.returnValue(specUtil.respondWith(cdssResponse));
             cdssService.sortInteractionsByStatus.and.returnValue(specUtil.respondWith(cdssResponse));
             diagnosisService.getPatientDiagnosis.and.returnValue([]);
@@ -2089,6 +2089,41 @@ describe("AddTreatmentController", function () {
             rootScope.$broadcast("event:sectionUpdated", drugOrder);
             expect(scope.consultation.activeAndScheduledDrugOrders.length).toBe(length);
         });
+
+        it("should remove the drug alerts from cdss state", function () {
+            var drugOrder = Bahmni.Tests.drugOrderViewModelMother.build({}, []);
+            scope.consultation.activeAndScheduledDrugOrders.push(drugOrder);
+            rootScope.$broadcast("event:sectionUpdated", drugOrder);
+            expect(cdssService.removeAlertsForDrug).toHaveBeenCalledWith(drugOrder.drug);
+            expect(cdssService.getAlerts).not.toHaveBeenCalled();
+        });
+    });
+
+    describe("cdss alert state on medication changes", function () {
+        it("should remove alerts for a removed draft drug order", function () {
+            var drugOrder = Bahmni.Tests.drugOrderViewModelMother.build({}, []);
+            scope.treatments.push(drugOrder);
+            rootScope.$broadcast("event:removeDrugOrder", 0);
+            expect(cdssService.removeAlertsForDrug).toHaveBeenCalledWith(drugOrder.drug);
+            expect(cdssService.getAlerts).not.toHaveBeenCalled();
+        });
+
+        it("should remove alerts when a drug order is discontinued", function () {
+            var drugOrder = Bahmni.Clinical.DrugOrderViewModel.createFromContract(activeDrugOrder);
+            rootScope.$broadcast("event:discontinueDrugOrder", drugOrder);
+            expect(cdssService.removeAlertsForDrug).toHaveBeenCalledWith(drugOrder.drug);
+            expect(cdssService.getAlerts).not.toHaveBeenCalled();
+        });
+
+        it("should restore alerts when a discontinuation is undone", function () {
+            var drugOrder = Bahmni.Clinical.DrugOrderViewModel.createFromContract(activeDrugOrder);
+            var removedAlerts = [cdssResponse[0]];
+            cdssService.removeAlertsForDrug.and.returnValue(removedAlerts);
+            rootScope.$broadcast("event:discontinueDrugOrder", drugOrder);
+            rootScope.$broadcast("event:undoDiscontinueDrugOrder", drugOrder);
+            expect(cdssService.restoreAlerts).toHaveBeenCalledWith(removedAlerts);
+            expect(cdssService.getAlerts).not.toHaveBeenCalled();
+        });
     });
 
     describe("saveTreatment()", function () {
@@ -2568,6 +2603,90 @@ describe("AddTreatmentController", function () {
             initController({ enableVariableDoseProtocol: true });
             inject(function (_$timeout_) {
                 $timeout = _$timeout_;
+                scope = $rootScope.$new();
+                rootScope = $rootScope;
+                encounterDateTime = moment("2026-01-01").toDate();
+                scope.consultation = { preSaveHandler: new Bahmni.Clinical.Notifier(), encounterDateTime: encounterDateTime };
+                scope.currentBoard = { extension: {}, extensionParams: {} };
+                scope.addForm = { $invalid: false, $valid: true };
+                ngDialog = jasmine.createSpyObj('ngDialog', ['open', 'close']);
+
+                appDescriptor = jasmine.createSpyObj('appDescriptor', ['getConfigForPage', 'getConfigValue']);
+                appDescriptor.getConfigForPage.and.returnValue(medicationConfig);
+                appDescriptor.getConfigValue.and.callFake(function (key) {
+                    if (key === 'enableVariableDoseProtocol') { return true; }
+                    return null;
+                });
+                appService = jasmine.createSpyObj('appService', ['getAppDescriptor']);
+                appService.getAppDescriptor.and.returnValue(appDescriptor);
+
+                orderSetService = jasmine.createSpyObj('orderSetService', ['getCalculatedDose', 'getOrderSetsByQuery']);
+                orderSetService.getCalculatedDose.and.returnValue($q.resolve({ dose: 5, doseUnit: 'mg' }));
+                var fakePromise = {
+                    response: { data: { results: [] } },
+                    then: function (cb) { cb(this.response); }
+                };
+                orderSetService.getOrderSetsByQuery.and.returnValue(fakePromise);
+
+                visitService = jasmine.createSpyObj('visitService', ['search']);
+                visitService.search.and.returnValue(specUtil.respondWithPromise($q, {
+                    data: { results: [{ visitType: { display: 'OPD' }, uuid: 'visit-uuid' }] }
+                }));
+
+                drugService = jasmine.createSpyObj('drugService', ['getSetMembersOfConcept', 'sendDiagnosisDrugBundle', 'getCdssEnabled', 'cdssAudit', 'getDrugConceptSourceMapping', 'search']);
+                drugService.getSetMembersOfConcept.and.returnValue(specUtil.respondWith([]));
+                drugService.sendDiagnosisDrugBundle.and.returnValue(specUtil.respondWith([]));
+                drugService.getCdssEnabled.and.returnValue(specUtil.respondWith(false));
+                drugService.cdssAudit.and.returnValue(specUtil.respondWith(true));
+                drugService.getDrugConceptSourceMapping.and.returnValue(specUtil.respondWithPromise($q, { entry: [] }));
+                drugService.search.and.returnValue(specUtil.respondWithPromise($q, []));
+
+                cdssService = jasmine.createSpyObj('cdssService', ['createFhirBundle', 'sendDiagnosisDrugBundle', 'createParams', 'addNewAlerts', 'removeAlertsForDrug', 'restoreAlerts', 'sortInteractionsByStatus', 'getAlerts']);
+                cdssService.getAlerts.and.returnValue(specUtil.respondWith([]));
+                cdssService.sortInteractionsByStatus.and.returnValue(specUtil.respondWith([]));
+                diagnosisService = jasmine.createSpyObj('diagnosisService', ['getPatientDiagnosis']);
+                diagnosisService.getPatientDiagnosis.and.returnValue([]);
+                locationService = jasmine.createSpyObj('locationService', ['getLoggedInLocation']);
+                scope.patient = { uuid: "patient.uuid" };
+                contextChangeHandler = jasmine.createSpyObj('contextChangeHandler', ['add']);
+                observationsService = jasmine.createSpyObj('observationsService', ['getByEncounterAndConcept']);
+
+                // Extended treatmentConfig with VDP-required methods
+                vdpTreatmentConfig = angular.extend({}, treatmentConfig, {
+                    getDoseUnits: function () { return [{ name: 'mg' }]; },
+                    getRoutes: function () { return [{ name: 'Oral' }]; },
+                    getDosingInstructions: function () { return []; },
+                    getFrequencies: function () { return [{ name: 'Twice a day', frequencyPerDay: 2 }]; },
+                    getDurationUnits: function () { return [{ name: 'Day(s)' }]; },
+                    nonCodedDrugconcept: null
+                });
+
+                $controller('AddTreatmentController', {
+                    $scope: scope,
+                    $stateParams: stateParams,
+                    $rootScope: rootScope,
+                    treatmentService: null,
+                    activeDrugOrders: [],
+                    contextChangeHandler: contextChangeHandler,
+                    clinicalAppConfigService: clinicalAppConfigService,
+                    ngDialog: ngDialog,
+                    appService: appService,
+                    appDescriptor: appDescriptor,
+                    locationService: locationService,
+                    drugService: drugService,
+                    treatmentConfig: vdpTreatmentConfig,
+                    orderSetService: orderSetService,
+                    $state: $state,
+                    cdssService: cdssService,
+                    diagnosisService: diagnosisService,
+                    visitService: visitService,
+                    observationsService: observationsService
+                });
+                scope.treatments = [];
+                scope.orderSetTreatments = [];
+                scope.newOrderSet = {};
+                scope.consultation.variableDoseTreatments = [];
+                rootScope.$apply();
             });
             scope.consultation.activeAndScheduledDrugOrders = [];
             scope.consultation.variableDoseTreatments = [];
