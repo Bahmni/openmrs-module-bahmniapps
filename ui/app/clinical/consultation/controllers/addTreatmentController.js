@@ -322,7 +322,7 @@ angular.module('bahmni.clinical')
             var alertsRemovedForDiscontinuedOrders = $scope.consultation.alertsRemovedForDiscontinuedOrders;
 
             var removeAlertsForDrugOrder = function (drugOrder) {
-                return cdssService.removeAlertsForDrug(drugOrder && drugOrder.drug);
+                return cdssService.removeAlertsForDrug(_.get(drugOrder, 'drug'));
             };
 
             $scope.$on("event:sectionUpdated", function (event, drugOrder) {

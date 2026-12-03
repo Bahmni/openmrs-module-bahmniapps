@@ -9,6 +9,17 @@
 
 'use strict';
 
+var alertReferencesDrug = function (alert, drug) {
+    if (!alert || !drug) {
+        return false;
+    }
+    return (alert.referenceMedications || []).some(function (referenceMedication) {
+        return (referenceMedication.coding || []).some(function (coding) {
+            return drug.uuid === coding.code || drug.name === coding.display;
+        });
+    });
+};
+
 angular.module('bahmni.clinical')
     .service('cdssService', ['drugService', '$rootScope', function (drugService, $rootScope) {
         var createMedicationRequest = function (medication, patientUuid, conceptSource) {
@@ -359,17 +370,6 @@ angular.module('bahmni.clinical')
         var isSubset = function (oldList, newList) {
             return newList.every(function (newItem) {
                 return oldList.includes(newItem);
-            });
-        };
-
-        var alertReferencesDrug = function (alert, drug) {
-            if (!alert || !drug) {
-                return false;
-            }
-            return (alert.referenceMedications || []).some(function (referenceMedication) {
-                return (referenceMedication.coding || []).some(function (coding) {
-                    return drug.uuid === coding.code || drug.name === coding.display;
-                });
             });
         };
 
