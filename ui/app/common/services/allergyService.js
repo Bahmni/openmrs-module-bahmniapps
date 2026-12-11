@@ -47,12 +47,7 @@ angular.module('bahmni.common.util')
             });
         };
         const getNoKnownAllergyUuid = function () {
-            return $http.get(Bahmni.Common.Constants.globalPropertyUrl, {
-                method: "GET",
-                params: {
-                    property: 'allergy.concept.noKnownAllergyUuid'
-                },
-                withCredentials: true,
+            return Bahmni.Common.Util.AppSetting.get($http, 'allergy.concept.noKnownAllergyUuid', 'core', {
                 headers: {
                     Accept: 'text/plain'
                 }

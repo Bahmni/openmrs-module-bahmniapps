@@ -140,6 +140,46 @@ describe('FormDraftService', function () {
         });
     });
 
+    describe('getDiscardOnSaveConfig', function () {
+        it('should read the setting from the module-scoped app settings endpoint', function (done) {
+            mockHttp.get.and.returnValue(specUtil.respondWithPromise($q, {
+                data: [{property: 'bahmni.formDraft.discardOnSave', value: 'true'}]
+            }));
+
+            formDraftService.getDiscardOnSaveConfig().then(function (discardOnSave) {
+                expect(mockHttp.get.calls.mostRecent().args[0]).toBe('/openmrs/ws/rest/v1/bahmni/app/setting');
+                expect(mockHttp.get.calls.mostRecent().args[1].params).toEqual({module: 'core'});
+                expect(discardOnSave).toBe(true);
+                done();
+            });
+            $rootScope.$digest();
+        });
+
+        it('should resolve false when the setting is not true', function (done) {
+            mockHttp.get.and.returnValue(specUtil.respondWithPromise($q, {
+                data: [{property: 'bahmni.formDraft.discardOnSave', value: 'false'}]
+            }));
+
+            formDraftService.getDiscardOnSaveConfig().then(function (discardOnSave) {
+                expect(discardOnSave).toBe(false);
+                done();
+            });
+            $rootScope.$digest();
+        });
+
+        it('should resolve false when the request fails', function (done) {
+            var deferred = $q.defer();
+            mockHttp.get.and.returnValue(deferred.promise);
+
+            formDraftService.getDiscardOnSaveConfig().then(function (discardOnSave) {
+                expect(discardOnSave).toBe(false);
+                done();
+            });
+            deferred.reject({status: 500});
+            $rootScope.$digest();
+        });
+    });
+
     describe('hasDraftsForProvider', function () {
         it('should GET the formdraft list endpoint and resolve true when drafts exist', function (done) {
             var mockResponse = {data: [{uuid: 'draft-uuid'}]};

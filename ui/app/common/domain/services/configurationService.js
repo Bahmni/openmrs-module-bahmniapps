@@ -89,26 +89,14 @@ angular.module('bahmni.common.domain')
         };
 
         configurationFunctions.defaultEncounterType = function () {
-            return $http.get(Bahmni.Common.Constants.globalPropertyUrl, {
-                params: {
-                    property: 'bahmni.encounterType.default'
-                },
-                withCredentials: true,
-                transformResponse: [function (data) {
-                    return data;
-                }]
+            return Bahmni.Common.Util.AppSetting.get($http, 'bahmni.encounterType.default', 'core', {
+                parseJson: false
             });
         };
 
         configurationFunctions.hyperlinkAllowedDomains = function () {
-            return $http.get(Bahmni.Common.Constants.globalPropertyUrl, {
-                params: {
-                    property: 'bahmni.forms.hyperlink.allowedDomains'
-                },
-                withCredentials: true,
-                transformResponse: [function (data) {
-                    return data;
-                }]
+            return Bahmni.Common.Util.AppSetting.get($http, 'bahmni.forms.hyperlink.allowedDomains', 'core', {
+                parseJson: false
             }).catch(function () {
                 return { data: '' };
             });
@@ -148,23 +136,11 @@ angular.module('bahmni.common.domain')
         };
 
         configurationFunctions.genderMap = function () {
-            return $http.get(Bahmni.Common.Constants.globalPropertyUrl, {
-                method: "GET",
-                params: {
-                    property: 'mrs.genders'
-                },
-                withCredentials: true
-            });
+            return Bahmni.Common.Util.AppSetting.get($http, 'mrs.genders', 'commons');
         };
 
         configurationFunctions.relationshipTypeMap = function () {
-            return $http.get(Bahmni.Common.Constants.globalPropertyUrl, {
-                method: "GET",
-                params: {
-                    property: 'bahmni.relationshipTypeMap'
-                },
-                withCredentials: true
-            });
+            return Bahmni.Common.Util.AppSetting.get($http, 'bahmni.relationshipTypeMap', 'core');
         };
 
         configurationFunctions.relationshipTypeConfig = function () {
@@ -185,60 +161,30 @@ angular.module('bahmni.common.domain')
         };
 
         configurationFunctions.enableAuditLog = function () {
-            return $http.get(Bahmni.Common.Constants.globalPropertyUrl, {
-                method: "GET",
-                params: {
-                    property: 'bahmni.enableAuditLog'
-                },
-                withCredentials: true
-            });
+            return Bahmni.Common.Util.AppSetting.get($http, 'bahmni.enableAuditLog', 'commons');
         };
 
         configurationFunctions.helpDeskNumber = function () {
-            return $http.get(Bahmni.Common.Constants.globalPropertyUrl, {
-                params: {
-                    property: 'clinic.helpDeskNumber'
-                },
-                withCredentials: true,
-                transformResponse: [function (data) {
-                    return data;
-                }]
+            return Bahmni.Common.Util.AppSetting.get($http, 'clinic.helpDeskNumber', 'core', {
+                parseJson: false
             });
         };
 
         configurationFunctions.prescriptionEmailToggle = function () {
-            return $http.get(Bahmni.Common.Constants.globalPropertyUrl, {
-                params: {
-                    property: 'bahmni.enableEmailPrescriptionOption'
-                },
-                withCredentials: true,
-                transformResponse: [function (data) {
-                    return data;
-                }]
+            return Bahmni.Common.Util.AppSetting.get($http, 'bahmni.enableEmailPrescriptionOption', 'commons', {
+                parseJson: false
             });
         };
 
         configurationFunctions.quickLogoutComboKey = function () {
-            return $http.get(Bahmni.Common.Constants.globalPropertyUrl, {
-                params: {
-                    property: 'bahmni.quickLogoutComboKey'
-                },
-                withCredentials: true,
-                transformResponse: [function (data) {
-                    return data;
-                }]
+            return Bahmni.Common.Util.AppSetting.get($http, 'bahmni.quickLogoutComboKey', 'commons', {
+                parseJson: false
             });
         };
 
         configurationFunctions.contextCookieExpirationTimeInMinutes = function () {
-            return $http.get(Bahmni.Common.Constants.globalPropertyUrl, {
-                params: {
-                    property: 'bahmni.contextCookieExpirationTimeInMinutes'
-                },
-                withCredentials: true,
-                transformResponse: [function (data) {
-                    return data;
-                }]
+            return Bahmni.Common.Util.AppSetting.get($http, 'bahmni.contextCookieExpirationTimeInMinutes', 'commons', {
+                parseJson: false
             });
         };
 

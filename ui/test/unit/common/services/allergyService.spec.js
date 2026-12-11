@@ -559,7 +559,7 @@ describe('allergyService', function() {
                         }
                     });
                 }
-                return $q.when({ data: noKnownAllergyUuid });
+                return $q.when({ data: [{ property: 'allergy.concept.noKnownAllergyUuid', value: noKnownAllergyUuid }] });
             });
 
             allergyService.fetchAndProcessAllergies('patient-1').then(function (r) { result = r; });
@@ -584,7 +584,7 @@ describe('allergyService', function() {
                         }
                     });
                 }
-                return $q.when({ data: noKnownAllergyUuid });
+                return $q.when({ data: [{ property: 'allergy.concept.noKnownAllergyUuid', value: noKnownAllergyUuid }] });
             });
 
             allergyService.fetchAndProcessAllergies('patient-1').then(function (r) { result = r; });

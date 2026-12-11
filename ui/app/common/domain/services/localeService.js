@@ -18,24 +18,14 @@ angular.module('bahmni.common.domain')
         };
 
         this.allowedLocalesList = function () {
-            return $http.get(Bahmni.Common.Constants.globalPropertyUrl, {
-                method: "GET",
-                params: {
-                    property: 'locale.allowed.list'
-                },
-                withCredentials: true,
+            return Bahmni.Common.Util.AppSetting.get($http, 'locale.allowed.list', 'commons', {
                 cache: false,
                 headers: noCacheHeaders
             });
         };
 
         this.defaultLocale = function () {
-            return $http.get(Bahmni.Common.Constants.globalPropertyUrl, {
-                method: "GET",
-                params: {
-                    property: 'default_locale'
-                },
-                withCredentials: true,
+            return Bahmni.Common.Util.AppSetting.get($http, 'default_locale', 'commons', {
                 headers: {
                     Accept: 'text/plain'
                 }

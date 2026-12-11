@@ -104,17 +104,12 @@ angular.module('bahmni.clinical')
 
         var getNonCodedDrugConcept = function () {
             var deferred = $q.defer();
-            $http.get(Bahmni.Common.Constants.globalPropertyUrl, {
-                method: "GET",
-                params: {
-                    property: 'drugOrder.drugOther'
-                },
-                withCredentials: true,
+            Bahmni.Common.Util.AppSetting.get($http, 'drugOrder.drugOther', 'core', {
                 headers: {
                     Accept: 'text/plain'
                 }
-            }).success(function (conceptUuid) {
-                deferred.resolve(conceptUuid);
+            }).then(function (response) {
+                deferred.resolve(response.data);
             });
             return deferred.promise;
         };

@@ -32,7 +32,7 @@ describe('localeService', function () {
 
     it('should fetch allowed list of locales', function(done){
         _$http.get.and.callFake(function(param) {
-            return specUtil.respondWith({"data": localesList});
+            return specUtil.respondWith({"data": [{property: 'locale.allowed.list', value: localesList}]});
         });
 
         localeService.allowedLocalesList().then(function (response) {
@@ -43,13 +43,25 @@ describe('localeService', function () {
 
     it('should fetch default locale', function(done){
         _$http.get.and.callFake(function(param) {
-            return specUtil.respondWith({"data": defaultLocale});
+            return specUtil.respondWith({"data": [{property: 'default_locale', value: defaultLocale}]});
         });
 
         localeService.defaultLocale().then(function (response) {
             expect(response.data).toEqual(defaultLocale);
             done();
         });
+    });
+
+    it('should read locales from the module-scoped app settings endpoint', function () {
+        _$http.get.and.returnValue(specUtil.respondWith({"data": []}));
+
+        localeService.allowedLocalesList();
+        expect(_$http.get.calls.mostRecent().args[0]).toEqual(Bahmni.Common.Constants.appSettingsUrl);
+        expect(_$http.get.calls.mostRecent().args[1].params.module).toEqual('commons');
+
+        localeService.defaultLocale();
+        expect(_$http.get.calls.mostRecent().args[0]).toEqual(Bahmni.Common.Constants.appSettingsUrl);
+        expect(_$http.get.calls.mostRecent().args[1].params.module).toEqual('commons');
     });
 
     it('should fetch default login page text', function(done){

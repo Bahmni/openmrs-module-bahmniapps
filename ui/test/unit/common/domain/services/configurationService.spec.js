@@ -124,20 +124,20 @@ describe('configurationService', function () {
 
     it('should fetch genderMap from backend', function () {
         configurationservice.getConfigurations(['genderMap'])
-        expect(_$http.get.calls.mostRecent().args[0]).toEqual(Bahmni.Common.Constants.globalPropertyUrl);
-        expect(_$http.get.calls.mostRecent().args[1].params.property).toEqual("mrs.genders");
+        expect(_$http.get.calls.mostRecent().args[0]).toEqual(Bahmni.Common.Constants.appSettingsUrl);
+        expect(_$http.get.calls.mostRecent().args[1].params.module).toEqual("commons");
     });
 
     it('should fetch quickLogoutComboKey from backend', function () {
         configurationservice.getConfigurations(['quickLogoutComboKey']);
-        expect(_$http.get.calls.mostRecent().args[0]).toEqual(Bahmni.Common.Constants.globalPropertyUrl);
-        expect(_$http.get.calls.mostRecent().args[1].params.property).toEqual("bahmni.quickLogoutComboKey");
+        expect(_$http.get.calls.mostRecent().args[0]).toEqual(Bahmni.Common.Constants.appSettingsUrl);
+        expect(_$http.get.calls.mostRecent().args[1].params.module).toEqual("commons");
     });
 
     it('should fetch contextCookieExpirationTimeInMinutes from backend', function () {
         configurationservice.getConfigurations(['contextCookieExpirationTimeInMinutes']);
-        expect(_$http.get.calls.mostRecent().args[0]).toEqual(Bahmni.Common.Constants.globalPropertyUrl);
-        expect(_$http.get.calls.mostRecent().args[1].params.property).toEqual("bahmni.contextCookieExpirationTimeInMinutes");
+        expect(_$http.get.calls.mostRecent().args[0]).toEqual(Bahmni.Common.Constants.appSettingsUrl);
+        expect(_$http.get.calls.mostRecent().args[1].params.module).toEqual("commons");
     });
 
     it('should fetch loginLocationToVisitTypeMapping from backend', function () {
@@ -145,5 +145,22 @@ describe('configurationService', function () {
         expect(_$http.get.calls.mostRecent().args[0]).toEqual(Bahmni.Common.Constants.entityMappingUrl);
         expect(_$http.get.calls.mostRecent().args[1].params.mappingType).toEqual("loginlocation_visittype");
         expect(_$http.get.calls.mostRecent().args[1].params.s).toEqual("byEntityAndMappingType");
+    });
+
+    it('should read global-property backed configs from the module-scoped app settings endpoint', function () {
+        var expectations = {
+            defaultEncounterType: 'core',
+            hyperlinkAllowedDomains: 'core',
+            relationshipTypeMap: 'core',
+            helpDeskNumber: 'core',
+            enableAuditLog: 'commons',
+            prescriptionEmailToggle: 'commons'
+        };
+
+        Object.keys(expectations).forEach(function (configName) {
+            configurationservice.getConfigurations([configName]);
+            expect(_$http.get.calls.mostRecent().args[0]).toEqual(Bahmni.Common.Constants.appSettingsUrl);
+            expect(_$http.get.calls.mostRecent().args[1].params.module).toEqual(expectations[configName]);
+        });
     });
 });
