@@ -85,13 +85,7 @@ angular.module('bahmni.common.services')
             });
         };
         var getCdssEnabled = function () {
-            return $http.get(Bahmni.Common.Constants.globalPropertyUrl, {
-                method: "GET",
-                params: {
-                    property: 'cdss.enable'
-                },
-                withCredentials: true
-            });
+            return Bahmni.Common.Util.AppSetting.get($http, 'cdss.enable', 'core');
         };
 
         return {

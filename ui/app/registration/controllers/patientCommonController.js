@@ -280,35 +280,30 @@ angular.module('bahmni.registration')
             });
 
             $scope.getDeathConcepts = function () {
-                return $http({
-                    url: Bahmni.Common.Constants.globalPropertyUrl,
-                    method: 'GET',
-                    params: {
-                        property: 'concept.reasonForDeath'
-                    },
-                    withCredentials: true,
-                    transformResponse: [function (deathConcept) {
-                        if (_.isEmpty(deathConcept)) {
-                            $scope.deathConceptExists = false;
-                        } else {
-                            $http.get(Bahmni.Common.Constants.conceptSearchByFullNameUrl, {
-                                params: {
-                                    name: deathConcept,
-                                    v: "custom:(uuid,name,set,names,setMembers:(uuid,display,name:(uuid,name),names,retired))"
-                                },
-                                withCredentials: true
-                            }).then(function (results) {
-                                $scope.deathConceptExists = !!results.data.results.length;
-                                $scope.deathConcepts = results.data.results[0] ? results.data.results[0].setMembers : [];
+                return Bahmni.Common.Util.AppSetting.get($http, 'concept.reasonForDeath', 'core', {
+                    parseJson: false
+                }).then(function (response) {
+                    var deathConcept = response.data;
+                    if (_.isEmpty(deathConcept)) {
+                        $scope.deathConceptExists = false;
+                    } else {
+                        return $http.get(Bahmni.Common.Constants.conceptSearchByFullNameUrl, {
+                            params: {
+                                name: deathConcept,
+                                v: "custom:(uuid,name,set,names,setMembers:(uuid,display,name:(uuid,name),names,retired))"
+                            },
+                            withCredentials: true
+                        }).then(function (results) {
+                            $scope.deathConceptExists = !!results.data.results.length;
+                            $scope.deathConcepts = results.data.results[0] ? results.data.results[0].setMembers : [];
 
-                                var activeDeathConcepts = filterRetireDeathConcepts($scope.deathConcepts);
-                                _.forEach(activeDeathConcepts, function (deathConcept, index) {
-                                    activeDeathConcepts[index] = $scope.updateDisplayFieldToLocaleSpecific(
-                                    $scope.filterNamesForLocale(deathConcept, $rootScope.currentUser.userProperties.defaultLocale, "FULLY_SPECIFIED"));
-                                });
+                            var activeDeathConcepts = filterRetireDeathConcepts($scope.deathConcepts);
+                            _.forEach(activeDeathConcepts, function (deathConcept, index) {
+                                activeDeathConcepts[index] = $scope.updateDisplayFieldToLocaleSpecific(
+                                $scope.filterNamesForLocale(deathConcept, $rootScope.currentUser.userProperties.defaultLocale, "FULLY_SPECIFIED"));
                             });
-                        }
-                    }]
+                        });
+                    }
                 });
             };
             spinner.forPromise($scope.getDeathConcepts());

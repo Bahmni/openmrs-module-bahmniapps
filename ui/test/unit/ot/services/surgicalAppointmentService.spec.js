@@ -142,20 +142,19 @@ describe('surgicalAppointmentService', function () {
 
     it('should get global property config for showing primary diagnosis in list view', function (done) {
         var data = "org.openmrs.module.emrapi:Coded Diagnosis"
-        var headers = {"Accept": "text/plain"};
-        var params = {property: 'obs.conceptMappingsForOT'};
-        mockHttp.get.and.returnValue(specUtil.respondWith(data));
+        var params = {module: 'core'};
+        mockHttp.get.and.returnValue(specUtil.respondWith({data: [{property: 'obs.conceptMappingsForOT', value: data}]}));
 
         surgicalAppointmentService.getPrimaryDiagnosisConfigForOT().then(function (response) {
-            expect(response).toEqual(data);
+            expect(response.data).toEqual(data);
             done();
         });
         expect(mockHttp.get).toHaveBeenCalled();
-        expect(mockHttp.get.calls.mostRecent().args[0]).toBe("/openmrs/ws/rest/v1/bahmnicore/sql/globalproperty");
+        expect(mockHttp.get.calls.mostRecent().args[0]).toBe("/openmrs/ws/rest/v1/bahmni/app/setting");
         expect(mockHttp.get.calls.mostRecent().args[1].params).toEqual(params);
-        expect(mockHttp.get.calls.mostRecent().args[1].method).toEqual("GET");
         expect(mockHttp.get.calls.mostRecent().args[1].withCredentials).toBeTruthy();
-        expect(mockHttp.get.calls.mostRecent().args[1].headers).toEqual(headers);
+        // The settings endpoint returns JSON; asking for text/plain makes it 406.
+        expect(mockHttp.get.calls.mostRecent().args[1].headers).toBeUndefined();
     });
 
 });
