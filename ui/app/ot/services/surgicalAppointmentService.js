@@ -79,11 +79,7 @@ angular.module('bahmni.ot')
         };
 
         this.getPrimaryDiagnosisConfigForOT = function () {
-            return Bahmni.Common.Util.AppSetting.get($http, 'obs.conceptMappingsForOT', 'core', {
-                headers: {
-                    Accept: 'text/plain'
-                }
-            });
+            return Bahmni.Common.Util.AppSetting.get($http, 'obs.conceptMappingsForOT', 'core');
         };
         this.getBulkNotes = function (startDate, endDate) {
             return $http.get(Bahmni.OT.Constants.notesUrl, {

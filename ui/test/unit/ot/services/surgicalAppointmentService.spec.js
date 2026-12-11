@@ -153,7 +153,8 @@ describe('surgicalAppointmentService', function () {
         expect(mockHttp.get.calls.mostRecent().args[0]).toBe("/openmrs/ws/rest/v1/bahmni/app/setting");
         expect(mockHttp.get.calls.mostRecent().args[1].params).toEqual(params);
         expect(mockHttp.get.calls.mostRecent().args[1].withCredentials).toBeTruthy();
-        expect(mockHttp.get.calls.mostRecent().args[1].headers).toEqual({"Accept": "text/plain"});
+        // The settings endpoint returns JSON; asking for text/plain makes it 406.
+        expect(mockHttp.get.calls.mostRecent().args[1].headers).toBeUndefined();
     });
 
 });
