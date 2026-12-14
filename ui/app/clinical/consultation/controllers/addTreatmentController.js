@@ -392,6 +392,7 @@ angular.module('bahmni.clinical')
                 return orderSetService.getCalculatedDose($scope.patient.uuid, drugName, treatment.uniformDosingType.dose, treatment.uniformDosingType.doseUnits, '', treatment.dosingRule, visitUuid)
                     .then(function (calculatedDosage) {
                         treatment.uniformDosingType.dose = calculatedDosage.dose;
+                        treatment.uniformDosingType.doseUnits = calculatedDosage.doseUnit || treatment.uniformDosingType.doseUnits;
                         treatment.dosingRule = undefined;
                         treatment.calculateQuantityAndUnit();
                         return treatment;

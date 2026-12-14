@@ -2442,6 +2442,23 @@ describe("AddTreatmentController", function () {
                 expect(treatment.uniformDosingType.doseUnits).toEqual('mg');
             });
 
+            [['mg/kg', 'mg', 140], ['mcg/kg', 'mcg', 1400], ['ml/kg', 'ml', 35]].forEach(function (testCase) {
+                it('should add a ' + testCase[0] + ' treatment with the dose and unit returned by the server', function () {
+                    treatment.dosingRule = testCase[0];
+                    treatment.uniformDosingType.doseUnits = undefined;
+                    orderSetService.getCalculatedDose.and.returnValue($q.resolve({ dose: testCase[2], doseUnit: testCase[1] }));
+
+                    scope.add();
+                    scope.$digest();
+
+                    expect(scope.treatments.length).toEqual(1);
+                    expect(scope.treatments[0]).toBe(treatment);
+                    expect(treatment.uniformDosingType.dose).toEqual(testCase[2]);
+                    expect(treatment.uniformDosingType.doseUnits).toEqual(testCase[1]);
+                    expect(treatment.dosingRule).toBeUndefined();
+                });
+            });
+
             it('should not add the treatment before the dose calculation completes', function () {
                 orderSetService.getCalculatedDose.and.returnValue($q.defer().promise);
 
