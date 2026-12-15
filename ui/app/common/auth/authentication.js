@@ -33,7 +33,7 @@ angular.module('authentication')
         $rootScope.homeURL = localStorage.getItem('homeUrl') || Bahmni.Common.Constants.homeUrl;
         $rootScope.$on('event:auth-loginRequired', function () {
             $timeout(function () {
-                $window.location = "../home/index.html#/login";
+                $window.location = Bahmni.Common.Constants.loginUrl;
             });
         });
     }]).service('sessionService', ['$rootScope', '$http', '$q', '$bahmniCookieStore', 'userService', '$window', function ($rootScope, $http, $q, $bahmniCookieStore, userService, $window) {
@@ -262,7 +262,7 @@ angular.module('authentication')
         };
     }]).factory('logoutService', ['$rootScope', 'sessionService', '$window', 'auditLogService', 'formDraftService', 'ngDialog', '$log', '$http', function ($rootScope, sessionService, $window, auditLogService, formDraftService, ngDialog, $log, $http) {
         var isAttemptingLogout = false;
-        var loginPageUrl = "../home/index.html#/login";
+        var loginPageUrl = Bahmni.Common.Constants.loginUrl;
 
         function redirectAfterLogout (response) {
             var loginPage = (response && response.data && response.data.loginPage) || {};

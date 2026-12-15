@@ -378,13 +378,13 @@ describe("logoutService SSO logout", function () {
         logoutWith({data: {loginPage: {ssoEnabled: false}}});
 
         expect(sessionService.destroy).toHaveBeenCalled();
-        expect(mockWindow.location).toBe('../home/index.html#/login');
+        expect(mockWindow.location).toBe('/bahmni-v2/home/login');
     });
 
     it("should go to the login page when the login text cannot be loaded", function () {
         logoutWith({status: 500, data: {}});
 
-        expect(mockWindow.location).toBe('../home/index.html#/login');
+        expect(mockWindow.location).toBe('/bahmni-v2/home/login');
     });
 
     it("should ignore a logout url stored in localStorage", function () {
@@ -392,7 +392,7 @@ describe("logoutService SSO logout", function () {
 
         logoutWith({data: {loginPage: {ssoEnabled: false}}});
 
-        expect(mockWindow.location).toBe('../home/index.html#/login');
+        expect(mockWindow.location).toBe('/bahmni-v2/home/login');
         localStorage.removeItem('bahmni.sso.logoutUrl');
     });
 });
