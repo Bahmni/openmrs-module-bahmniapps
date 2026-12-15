@@ -2260,6 +2260,18 @@ describe("AddTreatmentController", function () {
 
         });
 
+        it('should keep the template dose unit when the server does not return one', function () {
+            orderSetService.getCalculatedDose.and.returnValue($q.resolve({ dose: 20 }));
+            scope.newOrderSet.date = moment("2015-03-02").toDate();
+
+            scope.addOrderSet(orderSets[0]);
+            scope.$apply();
+
+            expect(scope.orderSetTreatments[0].uniformDosingType.dose).toEqual(20);
+            expect(scope.orderSetTreatments[0].uniformDosingType.doseUnits).toEqual('Capsule(s)');
+            expect(scope.orderSetTreatments[1].uniformDosingType.doseUnits).toEqual('Tablet(s)');
+        });
+
         it('should reset include flag for all orderSetTreatments if any of them is conflicting with active or scheduled drug', function () {
             scope.newOrderSet.date = moment("2015-03-02").toDate();
             scope.consultation.activeAndScheduledDrugOrders = [Bahmni.Tests.drugOrderViewModelMother.buildWith({}, {
@@ -2442,7 +2454,7 @@ describe("AddTreatmentController", function () {
                 expect(treatment.uniformDosingType.doseUnits).toEqual('mg');
             });
 
-            [['mg/kg', 'mg', 140], ['mcg/kg', 'mcg', 1400], ['ml/kg', 'ml', 35]].forEach(function (testCase) {
+            [['mg/kg', 'mg', 140], ['mcg/kg', 'mcg', 1400], ['ml/kg', 'ml', 35], ['mg/m2', 'mg', 2.31]].forEach(function (testCase) {
                 it('should add a ' + testCase[0] + ' treatment with the dose and unit returned by the server', function () {
                     treatment.dosingRule = testCase[0];
                     treatment.uniformDosingType.doseUnits = undefined;
@@ -2455,8 +2467,21 @@ describe("AddTreatmentController", function () {
                     expect(scope.treatments[0]).toBe(treatment);
                     expect(treatment.uniformDosingType.dose).toEqual(testCase[2]);
                     expect(treatment.uniformDosingType.doseUnits).toEqual(testCase[1]);
+                    expect(treatment.quantityUnit).toEqual(testCase[1]);
                     expect(treatment.dosingRule).toBeUndefined();
                 });
+            });
+
+            it('should keep the selected unit when the server does not return one', function () {
+                orderSetService.getCalculatedDose.and.returnValue($q.resolve({ dose: 140 }));
+
+                scope.add();
+                scope.$digest();
+
+                expect(scope.treatments.length).toEqual(1);
+                expect(treatment.uniformDosingType.dose).toEqual(140);
+                expect(treatment.uniformDosingType.doseUnits).toEqual('mg');
+                expect(treatment.quantityUnit).toEqual('mg');
             });
 
             it('should not add the treatment before the dose calculation completes', function () {

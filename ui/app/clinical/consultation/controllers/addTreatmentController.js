@@ -810,7 +810,7 @@ angular.module('bahmni.clinical')
                 if (calculatedDose.$$state.status == 0) $scope.isSearchDisabled = false;
                 return calculatedDose.then(function (calculatedDosage) {
                     orderTemplate.dosingInstructions.dose = calculatedDosage.dose;
-                    orderTemplate.dosingInstructions.doseUnits = calculatedDosage.doseUnit;
+                    orderTemplate.dosingInstructions.doseUnits = calculatedDosage.doseUnit || orderTemplate.dosingInstructions.doseUnits;
                     return orderTemplate;
                 });
             };
