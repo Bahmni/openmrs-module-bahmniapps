@@ -201,6 +201,23 @@ describe('treatmentConfig', function () {
         }).catch(notifyError).finally(done);
     });
 
+    it("should remove the dosing rules hidden via config", function (done) {
+        masterConfig.dosingRules = ["mg/kg", "mcg/kg", "ml/kg", "mg/m2", "customrule", "Chemotherapy"];
+        medicationConfig.tabConfig["tbTab"].orderSet = {hideDefaultRuleList: ["mg/m2", "customrule", "Chemotherapy"]};
+        injectTreatmentConfig("tbTab");
+        treatmentConfig.then(function (config) {
+            expect(config.dosingRules).toEqual(["mg/kg", "mcg/kg", "ml/kg"]);
+        }).catch(notifyError).finally(done);
+    });
+
+    it("should keep all dosing rules if none are hidden via config", function (done) {
+        masterConfig.dosingRules = ["mg/kg", "mg/m2"];
+        injectTreatmentConfig("tbTab");
+        treatmentConfig.then(function (config) {
+            expect(config.dosingRules).toEqual(["mg/kg", "mg/m2"]);
+        }).catch(notifyError).finally(done);
+    });
+
     it("showBulkChangeDuration should return true if it is not hidden via config", function (done) {
         var configName = "tbTab";
         medicationConfig.tabConfig[configName].hideBulkChangeDurationButton = false;

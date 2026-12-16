@@ -392,6 +392,7 @@ angular.module('bahmni.clinical')
                 return orderSetService.getCalculatedDose($scope.patient.uuid, drugName, treatment.uniformDosingType.dose, treatment.uniformDosingType.doseUnits, '', treatment.dosingRule, visitUuid)
                     .then(function (calculatedDosage) {
                         treatment.uniformDosingType.dose = calculatedDosage.dose;
+                        treatment.uniformDosingType.doseUnits = calculatedDosage.doseUnit || treatment.uniformDosingType.doseUnits;
                         treatment.dosingRule = undefined;
                         treatment.calculateQuantityAndUnit();
                         return treatment;
@@ -809,7 +810,7 @@ angular.module('bahmni.clinical')
                 if (calculatedDose.$$state.status == 0) $scope.isSearchDisabled = false;
                 return calculatedDose.then(function (calculatedDosage) {
                     orderTemplate.dosingInstructions.dose = calculatedDosage.dose;
-                    orderTemplate.dosingInstructions.doseUnits = calculatedDosage.doseUnit;
+                    orderTemplate.dosingInstructions.doseUnits = calculatedDosage.doseUnit || orderTemplate.dosingInstructions.doseUnits;
                     return orderTemplate;
                 });
             };

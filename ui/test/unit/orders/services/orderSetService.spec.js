@@ -47,7 +47,7 @@ describe('Order Set Service', function () {
     done();
   });
 
-  it('getCalculatedDose should round off the dose for special dose unit', function (done) {
+  it('getCalculatedDose should keep two decimal places of the calculated dose', function (done) {
     var data = {
       value: 12.23,
       doseUnit: 'mg'
@@ -55,13 +55,22 @@ describe('Order Set Service', function () {
     mockHttp.get.and.returnValue(specUtil.createFakePromise(data));
 
     orderSetService.getCalculatedDose('somePatientUuid','drugName', 1, 'mg/m2','orderset','mg/m2').then(function (response) {
-      expect(response.data).toEqual({ dose: 12, doseUnit: 'mg' });
+      expect(response.data).toEqual({ dose: 12.23, doseUnit: 'mg' });
     });
     expect(mockHttp.get).toHaveBeenCalled();
     done();
   });
 
-  it('getCalculatedDose should not round off the dose when it is less than 0.49', function(done){
+  it('getCalculatedDose should round the calculated dose to two decimal places', function (done) {
+    mockHttp.get.and.returnValue(specUtil.createFakePromise({ value: 2.3149, doseUnit: 'mg' }));
+
+    orderSetService.getCalculatedDose('somePatientUuid','drugName', 1, 'mg','orderset','mg/m2').then(function (response) {
+      expect(response.data).toEqual({ dose: 2.31, doseUnit: 'mg' });
+      done();
+    });
+  });
+
+  it('getCalculatedDose should keep a dose below 0.49 unchanged when it has at most two decimals', function(done){
     var baseDose = 0.48;
     var doseUnit = 'mg/kg';
     var mockedReturnData = {

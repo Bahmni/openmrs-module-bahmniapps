@@ -130,6 +130,7 @@ angular.module('bahmni.clinical').factory('treatmentConfig',
                     tabConfig.durationUnits = tabConfig.inputOptionsConfig.durationUnitsFactors || defaultDurationUnitsFactors;
 
                     tabConfig.orderSet = tabConfig.orderSet || {};
+                    medicationTabConfig.dosingRules = _.difference(medicationTabConfig.dosingRules, tabConfig.orderSet.hideDefaultRuleList);
                     var showDoseFractions = tabConfig.inputOptionsConfig.showDoseFractions;
                     tabConfig.inputOptionsConfig.showDoseFractions = showDoseFractions ? showDoseFractions : false;
                     tabConfig.drugOrderHistoryConfig = tabConfig.drugOrderHistoryConfig || {};
