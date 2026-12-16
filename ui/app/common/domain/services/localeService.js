@@ -17,17 +17,15 @@ angular.module('bahmni.common.domain')
             'Pragma': 'no-cache'
         };
 
-        // The app settings endpoint returns JSON, so it must not be asked for
-        // text/plain (the deprecated SQL global-property endpoint did).
-        const noCacheJsonHeaders = {
-            'Cache-Control': 'no-cache',
-            'Pragma': 'no-cache'
-        };
-
         this.allowedLocalesList = function () {
             return Bahmni.Common.Util.AppSetting.get($http, 'locale.allowed.list', 'commons', {
                 cache: false,
-                headers: noCacheJsonHeaders
+                // The app settings endpoint returns JSON, so it must not be asked for
+                // text/plain (the deprecated SQL global-property endpoint did).
+                headers: {
+                    'Cache-Control': 'no-cache',
+                    'Pragma': 'no-cache'
+                }
             });
         };
 
