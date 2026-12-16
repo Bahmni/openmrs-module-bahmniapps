@@ -47,9 +47,9 @@ Bahmni.Common.Util.AppSetting = {
     valueFor: function (settings, property, parseJson) {
         var value;
         if (angular.isArray(settings)) {
-            for (var i = 0; i < settings.length; i++) {
-                if (settings[i] && settings[i].property === property) {
-                    value = settings[i].value;
+            for (const setting of settings) {
+                if (setting && setting.property === property) {
+                    value = setting.value;
                     break;
                 }
             }

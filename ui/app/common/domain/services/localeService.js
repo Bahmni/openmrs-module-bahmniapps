@@ -19,7 +19,7 @@ angular.module('bahmni.common.domain')
 
         // The app settings endpoint returns JSON, so it must not be asked for
         // text/plain (the deprecated SQL global-property endpoint did).
-        var noCacheJsonHeaders = {
+        const noCacheJsonHeaders = {
             'Cache-Control': 'no-cache',
             'Pragma': 'no-cache'
         };

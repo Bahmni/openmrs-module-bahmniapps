@@ -286,24 +286,27 @@ angular.module('bahmni.registration')
                     var deathConcept = response.data;
                     if (_.isEmpty(deathConcept)) {
                         $scope.deathConceptExists = false;
-                    } else {
-                        return $http.get(Bahmni.Common.Constants.conceptSearchByFullNameUrl, {
-                            params: {
-                                name: deathConcept,
-                                v: "custom:(uuid,name,set,names,setMembers:(uuid,display,name:(uuid,name),names,retired))"
-                            },
-                            withCredentials: true
-                        }).then(function (results) {
-                            $scope.deathConceptExists = !!results.data.results.length;
-                            $scope.deathConcepts = results.data.results[0] ? results.data.results[0].setMembers : [];
-
-                            var activeDeathConcepts = filterRetireDeathConcepts($scope.deathConcepts);
-                            _.forEach(activeDeathConcepts, function (deathConcept, index) {
-                                activeDeathConcepts[index] = $scope.updateDisplayFieldToLocaleSpecific(
-                                $scope.filterNamesForLocale(deathConcept, $rootScope.currentUser.userProperties.defaultLocale, "FULLY_SPECIFIED"));
-                            });
-                        });
+                        return null;
                     }
+                    return $http.get(Bahmni.Common.Constants.conceptSearchByFullNameUrl, {
+                        params: {
+                            name: deathConcept,
+                            v: "custom:(uuid,name,set,names,setMembers:(uuid,display,name:(uuid,name),names,retired))"
+                        },
+                        withCredentials: true
+                    });
+                }).then(function (results) {
+                    if (!results) {
+                        return;
+                    }
+                    $scope.deathConceptExists = !!results.data.results.length;
+                    $scope.deathConcepts = results.data.results[0] ? results.data.results[0].setMembers : [];
+
+                    var activeDeathConcepts = filterRetireDeathConcepts($scope.deathConcepts);
+                    _.forEach(activeDeathConcepts, function (deathConcept, index) {
+                        activeDeathConcepts[index] = $scope.updateDisplayFieldToLocaleSpecific(
+                        $scope.filterNamesForLocale(deathConcept, $rootScope.currentUser.userProperties.defaultLocale, "FULLY_SPECIFIED"));
+                    });
                 });
             };
             spinner.forPromise($scope.getDeathConcepts());
