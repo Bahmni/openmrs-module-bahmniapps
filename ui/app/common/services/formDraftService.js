@@ -109,12 +109,9 @@ angular.module('bahmni.common.services')
         };
 
         var getDiscardOnSaveConfig = function () {
-            return $http.get(Bahmni.Common.Constants.globalPropertyUrl, {
-                params: { property: 'bahmni.formDraft.discardOnSave' },
+            return Bahmni.Common.Util.AppSetting.get($http, 'bahmni.formDraft.discardOnSave', 'core', {
                 suppressError: true,
-                transformResponse: [function (data) {
-                    return data;
-                }]
+                parseJson: false
             }).then(function (response) {
                 return response.data === 'true';
             }, function () {

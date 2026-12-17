@@ -8,7 +8,8 @@
  */
 
 import axios from "axios";
-import { BAHMNI_ENCOUNTER_URL, ENCOUNTER_TYPE_URL, FETCH_CONCEPT_URL, GET_ALLERGIES_URL, SAVE_ALLERGIES_URL, GLOBAL_PROPERTY_URL } from "../../constants";
+import { BAHMNI_ENCOUNTER_URL, ENCOUNTER_TYPE_URL, FETCH_CONCEPT_URL, GET_ALLERGIES_URL, SAVE_ALLERGIES_URL, APP_SETTINGS_URL } from "../../constants";
+import { getAppSettingValue } from "../utils";
 import { getLocale } from "../../Components/i18n/utils";
 
 export const fetchAllergensOrReactions = async (conceptId) => {
@@ -76,16 +77,13 @@ export const getEncounterType = async (encounterType) => {
 
 export const getNoKnownAllergyUuid = async () => {
   try {
-    const response = await axios.get(GLOBAL_PROPERTY_URL, {
+    const response = await axios.get(APP_SETTINGS_URL, {
       params: {
-        property: "allergy.concept.noKnownAllergyUuid",
+        module: "core",
       },
       withCredentials: true,
-      headers: {
-        Accept: "text/plain",
-      },
     });
-    return response.data;
+    return getAppSettingValue(response.data, "allergy.concept.noKnownAllergyUuid");
   } catch (error) {
     console.error("Error fetching no known allergy uuid:", error);
     throw error;
@@ -94,20 +92,17 @@ export const getNoKnownAllergyUuid = async () => {
 
 // The "Other, Non-Coded" allergen concept: OpenMRS requires a free-text
 // allergen name whenever it's selected, so it has to be identified here to
-// show that input. Read from the global property rather than hardcoded,
+// show that input. Read from the module settings rather than hardcoded,
 // since it's configurable per install.
 export const getOtherNonCodedAllergenUuid = async () => {
   try {
-    const response = await axios.get(GLOBAL_PROPERTY_URL, {
+    const response = await axios.get(APP_SETTINGS_URL, {
       params: {
-        property: "allergy.concept.otherNonCoded",
+        module: "core",
       },
       withCredentials: true,
-      headers: {
-        Accept: "text/plain",
-      },
     });
-    return response.data;
+    return getAppSettingValue(response.data, "allergy.concept.otherNonCoded");
   } catch (error) {
     console.error("Error fetching other non-coded allergen uuid:", error);
     throw error;

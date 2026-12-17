@@ -18,7 +18,8 @@ import { Modal, Loading } from 'carbon-components-react';
 import { FormattedMessage } from "react-intl";
 import { I18nProvider } from '../i18n/I18nProvider';
 import ErrorNotification from '../ErrorNotification/ErrorNotification';
-import { GLOBAL_PROPERTY_URL } from '../../constants';
+import { APP_SETTINGS_URL } from '../../constants';
+import { getAppSettingValue } from '../../utils/utils';
 
 import "./EditObservationForm.scss";
 
@@ -80,12 +81,11 @@ const EditObservationForm = (props) => {
 
                 const [latestForms, allowedDomainsData] = await Promise.all([
                     getLatestPublishedForms(),
-                    axios.get(GLOBAL_PROPERTY_URL, {
-                            params: { property: 'bahmni.forms.hyperlink.allowedDomains' },
-                            withCredentials: true,
-                            headers: { Accept: 'text/plain' }
+                    axios.get(APP_SETTINGS_URL, {
+                            params: { module: 'core' },
+                            withCredentials: true
                         })
-                        .then(res => String(res.data || ''))
+                        .then(res => String(getAppSettingValue(res.data, 'bahmni.forms.hyperlink.allowedDomains') || ''))
                         .catch(() => '')
                 ]);
 

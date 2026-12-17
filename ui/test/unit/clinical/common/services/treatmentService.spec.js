@@ -114,6 +114,19 @@ describe("TreamentService", function () {
                 done();
             });
         });
+
+        it('should read the non-coded drug concept from the module-scoped app settings endpoint', function (done) {
+            _$http.get.and.returnValue(specUtil.respondWith({
+                data: [{property: 'drugOrder.drugOther', value: 'non-coded-concept-uuid'}]
+            }));
+
+            this.treatmentService.getNonCodedDrugConcept().then(function (conceptUuid) {
+                expect(_$http.get.calls.mostRecent().args[0]).toBe('/openmrs/ws/rest/v1/bahmni/app/setting');
+                expect(_$http.get.calls.mostRecent().args[1].params).toEqual({module: 'core'});
+                expect(conceptUuid).toBe('non-coded-concept-uuid');
+                done();
+            });
+        });
     });
 
     var drugOrders = [

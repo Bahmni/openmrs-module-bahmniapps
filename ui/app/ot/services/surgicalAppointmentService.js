@@ -79,16 +79,7 @@ angular.module('bahmni.ot')
         };
 
         this.getPrimaryDiagnosisConfigForOT = function () {
-            return $http.get(Bahmni.Common.Constants.globalPropertyUrl, {
-                method: "GET",
-                params: {
-                    property: 'obs.conceptMappingsForOT'
-                },
-                withCredentials: true,
-                headers: {
-                    Accept: 'text/plain'
-                }
-            });
+            return Bahmni.Common.Util.AppSetting.get($http, 'obs.conceptMappingsForOT', 'core');
         };
         this.getBulkNotes = function (startDate, endDate) {
             return $http.get(Bahmni.OT.Constants.notesUrl, {
