@@ -33,7 +33,7 @@ angular.module('authentication')
         $rootScope.homeURL = localStorage.getItem('homeUrl') || Bahmni.Common.Constants.homeUrl;
         $rootScope.$on('event:auth-loginRequired', function () {
             $timeout(function () {
-                $window.location = Bahmni.Common.Constants.loginUrl;
+                $window.location = localStorage.getItem('loginUrl') || Bahmni.Common.Constants.loginUrl;
             });
         });
     }]).service('sessionService', ['$rootScope', '$http', '$q', '$bahmniCookieStore', 'userService', '$window', function ($rootScope, $http, $q, $bahmniCookieStore, userService, $window) {
@@ -262,7 +262,9 @@ angular.module('authentication')
         };
     }]).factory('logoutService', ['$rootScope', 'sessionService', '$window', 'auditLogService', 'formDraftService', 'ngDialog', '$log', '$http', function ($rootScope, sessionService, $window, auditLogService, formDraftService, ngDialog, $log, $http) {
         var isAttemptingLogout = false;
-        var loginPageUrl = Bahmni.Common.Constants.loginUrl;
+        var loginPageUrl = function () {
+            return localStorage.getItem('loginUrl') || Bahmni.Common.Constants.loginUrl;
+        };
 
         function redirectAfterLogout (response) {
             var loginPage = (response && response.data && response.data.loginPage) || {};
@@ -270,7 +272,7 @@ angular.module('authentication')
             if (loginPage.ssoEnabled === true) {
                 $window.location = loginPage.ssoLogoutUrl || Bahmni.Common.Constants.ssoLogoutUrl;
             } else {
-                $window.location = loginPageUrl;
+                $window.location = loginPageUrl();
             }
         }
 
@@ -278,7 +280,7 @@ angular.module('authentication')
             auditLogService.log(undefined, 'USER_LOGOUT_SUCCESS', undefined, 'MODULE_LABEL_LOGOUT_KEY').then(function () {
                 sessionService.destroy().then(function () {
                     $http.get(Bahmni.Common.Constants.loginText, {headers: {Accept: 'text/plain'}}).then(redirectAfterLogout, function () {
-                        $window.location = loginPageUrl;
+                        $window.location = loginPageUrl();
                     });
                 });
             });

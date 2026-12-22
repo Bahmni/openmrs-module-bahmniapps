@@ -74,7 +74,7 @@ angular.module('bahmni.home')
                 sessionService.loadCredentials().then(function (data) {
                 });
             }, function () {
-                $window.location = Bahmni.Common.Constants.loginUrl;
+                $window.location = localStorage.getItem('loginUrl') || Bahmni.Common.Constants.loginUrl;
             });
         };
         init();

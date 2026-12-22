@@ -18,11 +18,13 @@ angular.module('bahmni.home')
                         var config = response.data && response.data.config;
                         $rootScope.homeURL = (config && config.homeUrl) || Bahmni.Common.Constants.homeUrl;
                         localStorage.setItem('homeUrl', $rootScope.homeURL);
+                        localStorage.setItem('loginUrl', (config && config.loginUrl) || Bahmni.Common.Constants.loginUrl);
                         localStorage.setItem('enableCommandPalette', config && config.enableCommandPalette === true ? 'true' : 'false');
                     },
                     function () {
                         $rootScope.homeURL = Bahmni.Common.Constants.homeUrl;
                         localStorage.setItem('homeUrl', $rootScope.homeURL);
+                        localStorage.setItem('loginUrl', Bahmni.Common.Constants.loginUrl);
                         localStorage.setItem('enableCommandPalette', 'false');
                     }
                 );
