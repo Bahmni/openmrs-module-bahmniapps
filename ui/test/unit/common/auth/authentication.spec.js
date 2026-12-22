@@ -396,3 +396,31 @@ describe("logoutService SSO logout", function () {
         localStorage.removeItem('bahmni.sso.logoutUrl');
     });
 });
+
+describe("session timeout redirect", function () {
+    var $rootScope, $timeout, mockWindow;
+
+    beforeEach(module('authentication'));
+    beforeEach(module(function ($provide) {
+        mockWindow = {location: '', document: window.document, navigator: window.navigator, history: window.history, localStorage: window.localStorage};
+        $provide.value('$window', mockWindow);
+    }));
+
+    beforeEach(inject(function (_$rootScope_, _$timeout_) {
+        $rootScope = _$rootScope_;
+        $timeout = _$timeout_;
+    }));
+
+    it("should send the user to the React login page when auth-loginRequired fires", function () {
+        $rootScope.$broadcast('event:auth-loginRequired');
+        $timeout.flush();
+
+        expect(mockWindow.location).toBe(Bahmni.Common.Constants.loginUrl);
+    });
+
+    it("should not redirect before the timeout callback runs", function () {
+        $rootScope.$broadcast('event:auth-loginRequired');
+
+        expect(mockWindow.location).toBe('');
+    });
+});
