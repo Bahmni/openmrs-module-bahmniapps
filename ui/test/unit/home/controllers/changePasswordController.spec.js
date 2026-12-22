@@ -82,6 +82,28 @@ describe('ChangePasswordController', function () {
     expect(mockSessionService.changePassword).not.toHaveBeenCalled();
   });
 
+  it("should redirect to the React login page when the user is not authenticated", function () {
+    var unauthenticatedWindow = {location: {replace: jasmine.createSpy('replace')}};
+    mockAuthenticator.authenticateUser.and.returnValue({
+      then: function (success, failure) {
+        failure();
+      }
+    });
+
+    $aController('ChangePasswordController', {
+      $scope: rootScopeMock.$new(),
+      $state: state,
+      sessionService: mockSessionService,
+      $rootScope: rootScopeMock,
+      authenticator: mockAuthenticator,
+      $window: unauthenticatedWindow,
+      userService: mockUserService,
+      messagingService: mockMessagingService
+    });
+
+    expect(unauthenticatedWindow.location).toBe(Bahmni.Common.Constants.loginUrl);
+  });
+
   it("should redirect to home page", function(){
     scopeMock.redirectToHomePage();
 
