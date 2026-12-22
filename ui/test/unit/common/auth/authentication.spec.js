@@ -331,6 +331,14 @@ describe("sessionService SSO session", function () {
 describe("logoutService SSO logout", function () {
     var logoutService, $rootScope, $q, $httpBackend, sessionService, auditLogService, mockWindow;
 
+    beforeEach(function () {
+        localStorage.removeItem('loginUrl');
+    });
+
+    afterEach(function () {
+        localStorage.removeItem('loginUrl');
+    });
+
     beforeEach(module('authentication'));
     beforeEach(module(function ($provide) {
         mockWindow = {location: '', document: window.document, navigator: window.navigator, history: window.history, localStorage: window.localStorage};
@@ -387,6 +395,14 @@ describe("logoutService SSO logout", function () {
         expect(mockWindow.location).toBe(Bahmni.Common.Constants.loginUrl);
     });
 
+    it("should go to the configured login page when a loginUrl override is stored", function () {
+        localStorage.setItem('loginUrl', '/bahmni/home/index.html#/login');
+
+        logoutWith({data: {loginPage: {ssoEnabled: false}}});
+
+        expect(mockWindow.location).toBe('/bahmni/home/index.html#/login');
+    });
+
     it("should ignore a logout url stored in localStorage", function () {
         localStorage.setItem('bahmni.sso.logoutUrl', 'https://attacker.example/');
 
@@ -399,6 +415,14 @@ describe("logoutService SSO logout", function () {
 
 describe("session timeout redirect", function () {
     var $rootScope, $timeout, mockWindow;
+
+    beforeEach(function () {
+        localStorage.removeItem('loginUrl');
+    });
+
+    afterEach(function () {
+        localStorage.removeItem('loginUrl');
+    });
 
     beforeEach(module('authentication'));
     beforeEach(module(function ($provide) {
@@ -416,6 +440,15 @@ describe("session timeout redirect", function () {
         $timeout.flush();
 
         expect(mockWindow.location).toBe(Bahmni.Common.Constants.loginUrl);
+    });
+
+    it("should send the user to the configured login page when a loginUrl override is stored", function () {
+        localStorage.setItem('loginUrl', '/bahmni/home/index.html#/login');
+
+        $rootScope.$broadcast('event:auth-loginRequired');
+        $timeout.flush();
+
+        expect(mockWindow.location).toBe('/bahmni/home/index.html#/login');
     });
 
     it("should not redirect before the timeout callback runs", function () {

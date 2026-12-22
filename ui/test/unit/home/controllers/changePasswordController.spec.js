@@ -14,6 +14,14 @@ describe('ChangePasswordController', function () {
 
   beforeEach(module('bahmni.home'));
 
+  beforeEach(function () {
+    localStorage.removeItem('loginUrl');
+  });
+
+  afterEach(function () {
+    localStorage.removeItem('loginUrl');
+  });
+
   beforeEach(inject(function ($controller, $rootScope, $state) {
       $aController = $controller;
       rootScopeMock = $rootScope;
@@ -102,6 +110,29 @@ describe('ChangePasswordController', function () {
     });
 
     expect(unauthenticatedWindow.location).toBe(Bahmni.Common.Constants.loginUrl);
+  });
+
+  it("should redirect to the configured login page when a loginUrl override is stored", function () {
+    localStorage.setItem('loginUrl', '/bahmni/home/index.html#/login');
+    var unauthenticatedWindow = {location: {replace: jasmine.createSpy('replace')}};
+    mockAuthenticator.authenticateUser.and.returnValue({
+      then: function (success, failure) {
+        failure();
+      }
+    });
+
+    $aController('ChangePasswordController', {
+      $scope: rootScopeMock.$new(),
+      $state: state,
+      sessionService: mockSessionService,
+      $rootScope: rootScopeMock,
+      authenticator: mockAuthenticator,
+      $window: unauthenticatedWindow,
+      userService: mockUserService,
+      messagingService: mockMessagingService
+    });
+
+    expect(unauthenticatedWindow.location).toBe('/bahmni/home/index.html#/login');
   });
 
   it("should redirect to home page", function(){
