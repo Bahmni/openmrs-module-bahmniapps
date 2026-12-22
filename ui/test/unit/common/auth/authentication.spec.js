@@ -424,3 +424,27 @@ describe("session timeout redirect", function () {
         expect(mockWindow.location).toBe('');
     });
 });
+
+describe("Bahmni.Common.Auth.getLoginUrl", function () {
+    afterEach(function () {
+        localStorage.removeItem('loginUrl');
+    });
+
+    it("should return the constant when no loginUrl is stored", function () {
+        expect(Bahmni.Common.Auth.getLoginUrl()).toBe(Bahmni.Common.Constants.loginUrl);
+    });
+
+    it("should return a stored same-origin path", function () {
+        localStorage.setItem('loginUrl', '/custom/login');
+
+        expect(Bahmni.Common.Auth.getLoginUrl()).toBe('/custom/login');
+    });
+
+    ['https://attacker.example/fake-login', '//attacker.example/fake-login', '/\\attacker.example', 'javascript:alert(1)', '../home/index.html#/login'].forEach(function (value) {
+        it("should ignore the stored value " + value, function () {
+            localStorage.setItem('loginUrl', value);
+
+            expect(Bahmni.Common.Auth.getLoginUrl()).toBe(Bahmni.Common.Constants.loginUrl);
+        });
+    });
+});

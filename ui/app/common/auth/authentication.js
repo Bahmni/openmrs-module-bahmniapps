@@ -9,6 +9,16 @@
 
 'use strict';
 
+Bahmni.Common.Auth = Bahmni.Common.Auth || {};
+
+// loginUrl may be overridden per deployment via home/app.json (cached in localStorage). Only a same-origin
+// path is trusted, so a value planted in localStorage cannot redirect to another site or a javascript: URI.
+Bahmni.Common.Auth.getLoginUrl = function () {
+    var url = localStorage.getItem('loginUrl');
+    var isSameOriginPath = url && url.charAt(0) === '/' && url.charAt(1) !== '/' && url.charAt(1) !== '\\';
+    return isSameOriginPath ? url : Bahmni.Common.Constants.loginUrl;
+};
+
 angular.module('authentication')
     .config(['$httpProvider', function ($httpProvider) {
         var interceptor = ['$rootScope', '$q', function ($rootScope, $q) {
@@ -33,7 +43,7 @@ angular.module('authentication')
         $rootScope.homeURL = localStorage.getItem('homeUrl') || Bahmni.Common.Constants.homeUrl;
         $rootScope.$on('event:auth-loginRequired', function () {
             $timeout(function () {
-                $window.location = localStorage.getItem('loginUrl') || Bahmni.Common.Constants.loginUrl;
+                $window.location = Bahmni.Common.Auth.getLoginUrl();
             });
         });
     }]).service('sessionService', ['$rootScope', '$http', '$q', '$bahmniCookieStore', 'userService', '$window', function ($rootScope, $http, $q, $bahmniCookieStore, userService, $window) {
@@ -262,9 +272,7 @@ angular.module('authentication')
         };
     }]).factory('logoutService', ['$rootScope', 'sessionService', '$window', 'auditLogService', 'formDraftService', 'ngDialog', '$log', '$http', function ($rootScope, sessionService, $window, auditLogService, formDraftService, ngDialog, $log, $http) {
         var isAttemptingLogout = false;
-        var loginPageUrl = function () {
-            return localStorage.getItem('loginUrl') || Bahmni.Common.Constants.loginUrl;
-        };
+        var loginPageUrl = Bahmni.Common.Auth.getLoginUrl;
 
         function redirectAfterLogout (response) {
             var loginPage = (response && response.data && response.data.loginPage) || {};
