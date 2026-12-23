@@ -106,7 +106,7 @@ describe('EditObservationForm', () => {
         getFormByFormName.mockReturnValue({ uuid: 'form-uuid' });
         getFormDetail.mockResolvedValue({ resources: [{ value: '{}' }] });
         getFormTranslations.mockResolvedValue({});
-        axios.get.mockResolvedValue({ data: '' });
+        axios.get.mockResolvedValue({ data: [{ property: 'bahmni.forms.hyperlink.allowedDomains', value: '' }] });
         props.setEditFormLoading.mockClear();
         window.renderWithControls.mockReturnValue({
             getValue: jest.fn().mockReturnValue({

@@ -78,7 +78,7 @@ describe('PatientCommonController', function () {
             patientService: patientService
         });
 
-        $httpBackend.whenGET(Bahmni.Common.Constants.globalPropertyUrl + '?property=concept.reasonForDeath').respond({});
+        $httpBackend.whenGET(Bahmni.Common.Constants.appSettingsUrl + '?module=core').respond([{property: 'concept.reasonForDeath', value: ''}]);
         $httpBackend.when('GET', Bahmni.Common.Constants.conceptUrl).respond({});
         $httpBackend.flush();
 
@@ -126,7 +126,7 @@ it('checks that the confirmation popup is not prompted on the Registration secon
     });
 
     it("should make calls for reason for death global property and concept sets", function () {
-        $httpBackend.expectGET(Bahmni.Common.Constants.globalPropertyUrl);
+        $httpBackend.expectGET(Bahmni.Common.Constants.appSettingsUrl + '?module=core');
         $httpBackend.expectGET(Bahmni.Common.Constants.conceptUrl);
     });
 
@@ -287,7 +287,7 @@ it('checks that the confirmation popup is not prompted on the Registration secon
                 patientService: patientService
             });
 
-            $httpBackend.whenGET(Bahmni.Common.Constants.globalPropertyUrl + '?property=concept.reasonForDeath').respond({});
+            $httpBackend.whenGET(Bahmni.Common.Constants.appSettingsUrl + '?module=core').respond([{property: 'concept.reasonForDeath', value: ''}]);
             $httpBackend.when('GET', Bahmni.Common.Constants.conceptUrl).respond({});
             $httpBackend.flush();
 

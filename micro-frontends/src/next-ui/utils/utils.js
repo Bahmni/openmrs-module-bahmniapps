@@ -10,6 +10,18 @@
 import moment from "moment";
 import { defaultDateTimeFormat } from "../constants";
 
+/**
+ * Picks a property out of the [{property, value}] payload returned by
+ * GET /bahmni/app/setting?module=<module>.
+ */
+export const getAppSettingValue = (settings, property) => {
+  if (!Array.isArray(settings)) {
+    return undefined;
+  }
+  const match = settings.find((setting) => setting && setting.property === property);
+  return match ? match.value : undefined;
+};
+
 export const formatDate = (value, format = defaultDateTimeFormat) => {
     return value ? moment(value).format(format) : value;
 };
