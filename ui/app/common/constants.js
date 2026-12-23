@@ -302,6 +302,9 @@ Bahmni.Common = Bahmni.Common || {};
         maxImageUploadSize: 9000000, // to ensure, extreme max size and prevent choking up server capacity (max size is 9MB)
         adhocTeleconsultationLinkServiceUrl: RESTWS_V1 + "/adhocTeleconsultation/generateAdhocTeleconsultationLink",
         homeUrl: "../home",
+        // Absolute path because the React login lives in a separate app (bahmni-v2) rather than beside this app;
+        // a relative path would resolve differently from each module. Override via loginUrl in home/app.json.
+        loginUrl: "/bahmni-v2/home/login",
         ssoLoginUrl: hostUrl + "/openmrs/oauth2login",
         ssoLogoutUrl: hostUrl + "/openmrs/oauth2logout"
     };

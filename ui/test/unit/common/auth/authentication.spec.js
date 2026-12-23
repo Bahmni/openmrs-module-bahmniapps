@@ -331,6 +331,14 @@ describe("sessionService SSO session", function () {
 describe("logoutService SSO logout", function () {
     var logoutService, $rootScope, $q, $httpBackend, sessionService, auditLogService, mockWindow;
 
+    beforeEach(function () {
+        localStorage.removeItem('loginUrl');
+    });
+
+    afterEach(function () {
+        localStorage.removeItem('loginUrl');
+    });
+
     beforeEach(module('authentication'));
     beforeEach(module(function ($provide) {
         mockWindow = {location: '', document: window.document, navigator: window.navigator, history: window.history, localStorage: window.localStorage};
@@ -378,13 +386,21 @@ describe("logoutService SSO logout", function () {
         logoutWith({data: {loginPage: {ssoEnabled: false}}});
 
         expect(sessionService.destroy).toHaveBeenCalled();
-        expect(mockWindow.location).toBe('../home/index.html#/login');
+        expect(mockWindow.location).toBe(Bahmni.Common.Constants.loginUrl);
     });
 
     it("should go to the login page when the login text cannot be loaded", function () {
         logoutWith({status: 500, data: {}});
 
-        expect(mockWindow.location).toBe('../home/index.html#/login');
+        expect(mockWindow.location).toBe(Bahmni.Common.Constants.loginUrl);
+    });
+
+    it("should go to the configured login page when a loginUrl override is stored", function () {
+        localStorage.setItem('loginUrl', '/bahmni/home/index.html#/login');
+
+        logoutWith({data: {loginPage: {ssoEnabled: false}}});
+
+        expect(mockWindow.location).toBe('/bahmni/home/index.html#/login');
     });
 
     it("should ignore a logout url stored in localStorage", function () {
@@ -392,7 +408,76 @@ describe("logoutService SSO logout", function () {
 
         logoutWith({data: {loginPage: {ssoEnabled: false}}});
 
-        expect(mockWindow.location).toBe('../home/index.html#/login');
+        expect(mockWindow.location).toBe(Bahmni.Common.Constants.loginUrl);
         localStorage.removeItem('bahmni.sso.logoutUrl');
+    });
+});
+
+describe("session timeout redirect", function () {
+    var $rootScope, $timeout, mockWindow;
+
+    beforeEach(function () {
+        localStorage.removeItem('loginUrl');
+    });
+
+    afterEach(function () {
+        localStorage.removeItem('loginUrl');
+    });
+
+    beforeEach(module('authentication'));
+    beforeEach(module(function ($provide) {
+        mockWindow = {location: '', document: window.document, navigator: window.navigator, history: window.history, localStorage: window.localStorage};
+        $provide.value('$window', mockWindow);
+    }));
+
+    beforeEach(inject(function (_$rootScope_, _$timeout_) {
+        $rootScope = _$rootScope_;
+        $timeout = _$timeout_;
+    }));
+
+    it("should send the user to the React login page when auth-loginRequired fires", function () {
+        $rootScope.$broadcast('event:auth-loginRequired');
+        $timeout.flush();
+
+        expect(mockWindow.location).toBe(Bahmni.Common.Constants.loginUrl);
+    });
+
+    it("should send the user to the configured login page when a loginUrl override is stored", function () {
+        localStorage.setItem('loginUrl', '/bahmni/home/index.html#/login');
+
+        $rootScope.$broadcast('event:auth-loginRequired');
+        $timeout.flush();
+
+        expect(mockWindow.location).toBe('/bahmni/home/index.html#/login');
+    });
+
+    it("should not redirect before the timeout callback runs", function () {
+        $rootScope.$broadcast('event:auth-loginRequired');
+
+        expect(mockWindow.location).toBe('');
+    });
+});
+
+describe("Bahmni.Common.Auth.getLoginUrl", function () {
+    afterEach(function () {
+        localStorage.removeItem('loginUrl');
+    });
+
+    it("should return the constant when no loginUrl is stored", function () {
+        expect(Bahmni.Common.Auth.getLoginUrl()).toBe(Bahmni.Common.Constants.loginUrl);
+    });
+
+    it("should return a stored same-origin path", function () {
+        localStorage.setItem('loginUrl', '/custom/login');
+
+        expect(Bahmni.Common.Auth.getLoginUrl()).toBe('/custom/login');
+    });
+
+    ['https://attacker.example/fake-login', '//attacker.example/fake-login', '/\\attacker.example', 'javascript:alert(1)', '../home/index.html#/login'].forEach(function (value) {
+        it("should ignore the stored value " + value, function () {
+            localStorage.setItem('loginUrl', value);
+
+            expect(Bahmni.Common.Auth.getLoginUrl()).toBe(Bahmni.Common.Constants.loginUrl);
+        });
     });
 });
