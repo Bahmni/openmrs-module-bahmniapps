@@ -540,5 +540,36 @@ describe('cdssService', function () {
         expect(updatedAlerts.length).toEqual(1);
         expect(updatedAlerts[0].isActive).toEqual(true);
     });
+
+    it('Should send variable-dose treatments to CDSS with dosage check skipped', function (done) {
+        var vdpTreatment = {
+            uuid: 'vdp_order',
+            drug: {uuid: 'drug_uuid_1', name: 'Drug Name 1'},
+            drugName: 'Drug Name 1',
+            startDate: '2023-10-03T08:00:00Z',
+            totalDays: 7,
+            route: 'Oral',
+            units: 'mg',
+            stages: [{
+                stageName: 'Stage 1',
+                dose: '1',
+                unit: 'mg',
+                frequency: 'Once daily',
+                duration: 7,
+                durationUnit: 'Day(s)'
+            }]
+        };
+        cdssService.createFhirBundle(consultationDataMock.patient, consultationDataMock.conditions, [vdpTreatment], consultationDataMock.newlyAddedDiagnoses, 'http://example.com').then(function (bundle) {
+            var request = bundle.entry.filter(function (entry) {
+                return entry.resource.resourceType === 'MedicationRequest';
+            })[0].resource;
+            expect(request.id).toBe('vdp_order');
+            expect(request.extension).toEqual([{
+                url: 'https://bahmni.org/fhir/StructureDefinition/skip-dosage-check',
+                valueBoolean: true
+            }]);
+            done();
+        });
+    });
 });
 
