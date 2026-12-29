@@ -499,8 +499,8 @@ describe("Bahmni.Common.Auth.getLoginUrl", function () {
     });
 });
 
-describe("sessionService login session clean-up", function () {
-    var sessionService, $httpBackend, $bahmniCookieStore;
+describe("sessionService login and interceptor", function () {
+    var sessionService, $http, $httpBackend, $rootScope, $bahmniCookieStore;
     var sessionUrl = Bahmni.Common.Constants.RESTWS_V1 + '/session?v=custom:(uuid)';
 
     beforeEach(module('authentication'));
@@ -510,9 +510,11 @@ describe("sessionService login session clean-up", function () {
         $provide.value('userService', jasmine.createSpyObj('userService', ['getUser', 'getProviderForUser']));
     }));
 
-    beforeEach(inject(function (_sessionService_, _$httpBackend_) {
+    beforeEach(inject(function (_sessionService_, _$http_, _$httpBackend_, _$rootScope_) {
         sessionService = _sessionService_;
+        $http = _$http_;
         $httpBackend = _$httpBackend_;
+        $rootScope = _$rootScope_;
     }));
 
     afterEach(function () {
@@ -520,92 +522,79 @@ describe("sessionService login session clean-up", function () {
         $httpBackend.verifyNoOutstandingRequest();
     });
 
-    var login = function (otp) {
-        var outcome = {};
-        sessionService.loginUser('superman', 'secret', undefined, otp).then(function (data) {
-            outcome.data = data;
-        }, function (error) {
-            outcome.error = error;
+    describe("session clean-up on login", function () {
+        var login = function (otp) {
+            var outcome = {};
+            sessionService.loginUser('superman', 'secret', undefined, otp).then(function (data) {
+                outcome.data = data;
+            }, function (error) {
+                outcome.error = error;
+            });
+            $httpBackend.flush();
+            return outcome;
+        };
+
+        it("should delete the existing session before asking the server to authenticate", function () {
+            $httpBackend.expectDELETE(sessionUrl).respond(204);
+            $httpBackend.expectGET(sessionUrl).respond({authenticated: true});
+
+            var outcome = login();
+
+            expect(outcome.data.authenticated).toBe(true);
+            expect($bahmniCookieStore.put).toHaveBeenCalledWith(Bahmni.Common.Constants.currentUser, 'superman', {path: '/', expires: 7});
         });
-        $httpBackend.flush();
-        return outcome;
-    };
 
-    it("should delete the existing session before asking the server to authenticate", function () {
-        $httpBackend.expectDELETE(sessionUrl).respond(204);
-        $httpBackend.expectGET(sessionUrl).respond({authenticated: true});
+        [500, 401].forEach(function (deleteStatus) {
+            it("should still log in when deleting the existing session answers " + deleteStatus, function () {
+                $httpBackend.expectDELETE(sessionUrl).respond(deleteStatus);
+                $httpBackend.expectGET(sessionUrl).respond({authenticated: true});
 
-        var outcome = login();
+                expect(login().data.authenticated).toBe(true);
+            });
+        });
 
-        expect(outcome.data.authenticated).toBe(true);
-        expect($bahmniCookieStore.put).toHaveBeenCalledWith(Bahmni.Common.Constants.currentUser, 'superman', {path: '/', expires: 7});
+        it("should reject wrong credentials with the login error message key", function () {
+            $httpBackend.expectDELETE(sessionUrl).respond(204);
+            $httpBackend.expectGET(sessionUrl).respond({authenticated: false});
+
+            var outcome = login();
+
+            expect(outcome.error).toBe('LOGIN_LABEL_LOGIN_ERROR_MESSAGE_KEY');
+            expect($bahmniCookieStore.put).not.toHaveBeenCalled();
+        });
+
+        it("should not delete the session on the OTP step", function () {
+            // No expectDELETE: an unexpected DELETE request would make $httpBackend throw.
+            $httpBackend.expectGET(sessionUrl).respond({authenticated: true});
+
+            expect(login('123456').data.authenticated).toBe(true);
+        });
     });
 
-    it("should still log in when deleting the existing session fails", function () {
-        $httpBackend.expectDELETE(sessionUrl).respond(500);
-        $httpBackend.expectGET(sessionUrl).respond({authenticated: true});
+    describe("http interceptor", function () {
+        var url = '/openmrs/ws/rest/v1/session';
 
-        expect(login().data.authenticated).toBe(true);
-    });
+        beforeEach(function () {
+            // Stubbed on purpose: the real listener would redirect the browser running the specs.
+            spyOn($rootScope, '$broadcast');
+        });
 
-    it("should still log in when deleting the existing session answers 401 for an expired cookie", function () {
-        $httpBackend.expectDELETE(sessionUrl).respond(401);
-        $httpBackend.expectGET(sessionUrl).respond({authenticated: true});
+        it("should broadcast auth-loginRequired on a 401", function () {
+            $httpBackend.expectDELETE(url).respond(401);
 
-        expect(login().data.authenticated).toBe(true);
-    });
+            $http.delete(url)['catch'](angular.noop);
+            $httpBackend.flush();
 
-    it("should reject wrong credentials with the login error message key", function () {
-        $httpBackend.expectDELETE(sessionUrl).respond(204);
-        $httpBackend.expectGET(sessionUrl).respond({authenticated: false});
+            expect($rootScope.$broadcast).toHaveBeenCalledWith('event:auth-loginRequired');
+        });
 
-        var outcome = login();
+        it("should not broadcast auth-loginRequired on a 401 when skipAuthRedirect is set", function () {
+            $httpBackend.expectDELETE(url).respond(401);
 
-        expect(outcome.error).toBe('LOGIN_LABEL_LOGIN_ERROR_MESSAGE_KEY');
-        expect($bahmniCookieStore.put).not.toHaveBeenCalled();
-    });
+            $http.delete(url, {skipAuthRedirect: true})['catch'](angular.noop);
+            $httpBackend.flush();
 
-    it("should not delete the session on the OTP step", function () {
-        // No expectDELETE: an unexpected DELETE request would make $httpBackend throw.
-        $httpBackend.expectGET(sessionUrl).respond({authenticated: true});
-
-        expect(login('123456').data.authenticated).toBe(true);
-    });
-});
-
-describe("authentication http interceptor", function () {
-    var $http, $httpBackend, $rootScope;
-    var url = '/openmrs/ws/rest/v1/session';
-
-    beforeEach(module('authentication'));
-    beforeEach(module(function ($provide) {
-        $provide.value('$bahmniCookieStore', jasmine.createSpyObj('$bahmniCookieStore', ['get', 'put', 'remove']));
-        $provide.value('userService', jasmine.createSpyObj('userService', ['getUser', 'getProviderForUser']));
-    }));
-
-    beforeEach(inject(function (_$http_, _$httpBackend_, _$rootScope_) {
-        $http = _$http_;
-        $httpBackend = _$httpBackend_;
-        $rootScope = _$rootScope_;
-        // Stubbed on purpose: the real listener would redirect the browser running the specs.
-        spyOn($rootScope, '$broadcast');
-    }));
-
-    it("should broadcast auth-loginRequired on a 401", function () {
-        $httpBackend.expectDELETE(url).respond(401);
-
-        $http.delete(url)['catch'](angular.noop);
-        $httpBackend.flush();
-
-        expect($rootScope.$broadcast).toHaveBeenCalledWith('event:auth-loginRequired');
-    });
-
-    it("should not broadcast auth-loginRequired on a 401 when skipAuthRedirect is set", function () {
-        $httpBackend.expectDELETE(url).respond(401);
-
-        $http.delete(url, {skipAuthRedirect: true})['catch'](angular.noop);
-        $httpBackend.flush();
-
-        expect($rootScope.$broadcast).not.toHaveBeenCalledWith('event:auth-loginRequired');
+            expect($rootScope.$broadcast).not.toHaveBeenCalledWith('event:auth-loginRequired');
+        });
     });
 });
