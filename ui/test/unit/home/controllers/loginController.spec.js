@@ -16,7 +16,7 @@ describe('loginController', function () {
 
     beforeEach(function () {
         localeService = jasmine.createSpyObj('localeService', ['getLoginText', 'allowedLocalesList', 'serverDateTime', 'getLocalesLangs', 'defaultLocale']);
-        sessionService = jasmine.createSpyObj('sessionService', ['loginUser', 'loadCredentials', 'updateSession']);
+        sessionService = jasmine.createSpyObj('sessionService', ['loginUser', 'loadCredentials', 'updateSession', 'get']);
         auditLogService = jasmine.createSpyObj('auditLogService', ['log']);
         currentUser = jasmine.createSpyObj('currentUser', ['addDefaultLocale', 'toContract']);
         _spinner = jasmine.createSpyObj('spinner', ['forPromise']);
@@ -36,7 +36,7 @@ describe('loginController', function () {
         localeService.defaultLocale.and.returnValue(specUtil.simplePromise({data: "en"}));
         $bahmniCookieStore = jasmine.createSpyObj('$bahmniCookieStore', ['get', 'remove', 'put']);
         $bahmniCookieStore.get.and.callFake(function () { return {}; });
-        $window = jasmine.createSpyObj('$window', ['location']);
+        $window = jasmine.createSpyObj('$window', ['location', 'addEventListener', 'removeEventListener']);
         $window.location.and.callFake(function () { return {}; });
         initialData = {location: " "};
         _spinner.forPromise.and.returnValue(specUtil.simplePromise({}));
@@ -184,5 +184,46 @@ describe('loginController', function () {
             scopeMock.login();
             expect($bahmniCookieStore.get).toHaveBeenCalled();
             expect($bahmniCookieStore.get.calls.count()).toBe(2);
-    }); 
+    });
+
+    describe("when the login page is restored from the back/forward cache", function () {
+        var pageShowHandler;
+
+        beforeEach(function () {
+            $window.addEventListener.and.callFake(function (eventName, handler) {
+                if (eventName === 'pageshow') {
+                    pageShowHandler = handler;
+                }
+            });
+            loginController();
+        });
+
+        it("should redirect to the landing page when the user is already authenticated", function () {
+            sessionService.get.and.returnValue(specUtil.simplePromise({data: {authenticated: true}}));
+
+            pageShowHandler({persisted: true});
+
+            expect($window.location.href).toBe(Bahmni.Common.Constants.homeUrl);
+        });
+
+        it("should stay on the login page when there is no active session", function () {
+            sessionService.get.and.returnValue(specUtil.simplePromise({data: {authenticated: false}}));
+
+            pageShowHandler({persisted: true});
+
+            expect($window.location.href).toBeUndefined();
+        });
+
+        it("should not check the session on a normal page load", function () {
+            pageShowHandler({persisted: false});
+
+            expect(sessionService.get).not.toHaveBeenCalled();
+        });
+
+        it("should stop listening for pageshow once the controller is destroyed", function () {
+            scopeMock.$destroy();
+
+            expect($window.removeEventListener).toHaveBeenCalledWith('pageshow', pageShowHandler);
+        });
+    });
 });
