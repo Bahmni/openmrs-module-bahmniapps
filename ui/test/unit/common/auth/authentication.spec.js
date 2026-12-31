@@ -70,7 +70,7 @@ describe("Authentication", function () {
 
     var stubSessionCleanup = function ($http) {
         spyOn($http, 'delete').and.returnValue({
-            'catch': function () {
+            then: function () {
                 return syncThenable;
             }
         });
@@ -544,19 +544,28 @@ describe("sessionService login and interceptor", function () {
             expect($bahmniCookieStore.put).toHaveBeenCalledWith(Bahmni.Common.Constants.currentUser, 'superman', {path: '/', expires: 7});
         });
 
-        [500, 401].forEach(function (deleteStatus) {
-            it("should still log in when deleting the existing session answers " + deleteStatus, function () {
-                $httpBackend.expectDELETE(sessionUrl).respond(deleteStatus);
-                $httpBackend.expectGET(sessionUrl).respond({authenticated: true});
+        it("should still log in when the existing session is already invalid (401)", function () {
+            $httpBackend.expectDELETE(sessionUrl).respond(401);
+            $httpBackend.expectGET(sessionUrl).respond({authenticated: true});
 
-                expect(login().data.authenticated).toBe(true);
+            expect(login().data.authenticated).toBe(true);
+        });
+
+        [500, 403, 404, 0].forEach(function (deleteStatus) {
+            it("should reject the login without authenticating when deleting the existing session answers " + deleteStatus, function () {
+                // No expectGET: an unexpected GET /session would make $httpBackend throw.
+                $httpBackend.expectDELETE(sessionUrl).respond(deleteStatus);
+
+                var outcome = login();
+
+                expect(outcome.error).toBe('LOGIN_LABEL_LOGIN_ERROR_MESSAGE_KEY');
+                expect($bahmniCookieStore.put).not.toHaveBeenCalled();
             });
         });
 
         it("should not show a server error when deleting the existing session fails", function () {
             spyOn($rootScope, '$broadcast').and.callThrough();
             $httpBackend.expectDELETE(sessionUrl).respond(500, {error: {message: 'Server: boom'}});
-            $httpBackend.expectGET(sessionUrl).respond({authenticated: true});
 
             login();
 
