@@ -126,8 +126,8 @@ angular.module('bahmni.home')
             }
 
             var redirectToLandingPageIfAlreadyAuthenticated = function () {
-                sessionService.get().then(function (data) {
-                    if (data.authenticated) {
+                sessionService.get().then(function (response) {
+                    if (response.data.authenticated) {
                         $window.location.href = $rootScope.homeURL || Bahmni.Common.Constants.homeUrl;
                     }
                 });
@@ -136,6 +136,16 @@ angular.module('bahmni.home')
             if ($location.path() === loginPagePath) {
                 redirectToLandingPageIfAlreadyAuthenticated();
             }
+
+            var onPageShow = function (event) {
+                if (event.persisted) {
+                    redirectToLandingPageIfAlreadyAuthenticated();
+                }
+            };
+            $window.addEventListener('pageshow', onPageShow);
+            $scope.$on('$destroy', function () {
+                $window.removeEventListener('pageshow', onPageShow);
+            });
             var onSuccessfulAuthentication = function () {
                 $bahmniCookieStore.remove(Bahmni.Common.Constants.retrospectiveEntryEncounterDateCookieName, {
                     path: '/',

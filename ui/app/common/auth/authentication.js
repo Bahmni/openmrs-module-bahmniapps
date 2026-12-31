@@ -27,7 +27,8 @@ angular.module('authentication')
             }
 
             function error (response) {
-                if (response.status === 401) {
+                var skipAuthRedirect = response.config && response.config.skipAuthRedirect;
+                if (response.status === 401 && !skipAuthRedirect) {
                     $rootScope.$broadcast('event:auth-loginRequired');
                 }
                 return $q.reject(response);
@@ -65,10 +66,24 @@ angular.module('authentication')
             });
         };
 
+        var clearExistingSession = function () {
+            return $http.delete(sessionResourcePath, {skipAuthRedirect: true, skipGlobalErrorHandler: true})
+                .then(null, function (response) {
+                    if (response && response.status === 401) {
+                        return null;
+                    }
+                    return $q.reject('LOGIN_LABEL_LOGIN_ERROR_MESSAGE_KEY');
+                });
+        };
+
         var createSession = function (username, password, otp) {
             var deferrable = $q.defer();
 
-            getAuthFromServer(username, password, otp).then(function (response) {
+            var ready = otp ? $q.when() : clearExistingSession();
+
+            ready.then(function () {
+                return getAuthFromServer(username, password, otp);
+            }).then(function (response) {
                 if (response.status == 204) {
                     deferrable.resolve({"firstFactAuthorization": true});
                 }
