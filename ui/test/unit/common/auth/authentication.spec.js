@@ -503,7 +503,7 @@ describe("sessionService login and interceptor", function () {
     var sessionService, $http, $httpBackend, $rootScope, $bahmniCookieStore;
     var sessionUrl = Bahmni.Common.Constants.RESTWS_V1 + '/session?v=custom:(uuid)';
 
-    beforeEach(module('authentication'));
+    beforeEach(module('authentication', 'httpErrorInterceptor'));
     beforeEach(module(function ($provide) {
         $bahmniCookieStore = jasmine.createSpyObj('$bahmniCookieStore', ['get', 'put', 'remove']);
         $provide.value('$bahmniCookieStore', $bahmniCookieStore);
@@ -551,6 +551,19 @@ describe("sessionService login and interceptor", function () {
 
                 expect(login().data.authenticated).toBe(true);
             });
+        });
+
+        it("should not show a server error when deleting the existing session fails", function () {
+            spyOn($rootScope, '$broadcast').and.callThrough();
+            $httpBackend.expectDELETE(sessionUrl).respond(500, {error: {message: 'Server: boom'}});
+            $httpBackend.expectGET(sessionUrl).respond({authenticated: true});
+
+            login();
+
+            var serverErrorBroadcasts = $rootScope.$broadcast.calls.allArgs().filter(function (args) {
+                return args[0] === 'event:serverError';
+            });
+            expect(serverErrorBroadcasts.length).toBe(0);
         });
 
         it("should reject wrong credentials with the login error message key", function () {

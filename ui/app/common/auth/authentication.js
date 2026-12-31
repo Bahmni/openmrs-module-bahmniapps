@@ -67,7 +67,7 @@ angular.module('authentication')
         };
 
         var clearExistingSession = function () {
-            return $http.delete(sessionResourcePath, {skipAuthRedirect: true})['catch'](angular.noop);
+            return $http.delete(sessionResourcePath, {skipAuthRedirect: true, skipGlobalErrorHandler: true})['catch'](angular.noop);
         };
 
         var createSession = function (username, password, otp) {
